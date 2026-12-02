@@ -1,30 +1,21 @@
-import asyncio
+from concurrent.futures import ProcessPoolExecutor
+from random import randint
 
-from httpx import AsyncClient
+from timeit import timeit
 
-from models.pokemon import Pokemon
+def fibo(n):
+    if n <= 1:
+        return n
+    return fibo(n-1) + fibo(n-2)
 
-BASE_URL = 'https://pokeapi.co/api/v2/pokemon'
+def sum1(l):
+    return sum([fibo(n) for n in l])
 
-async def main_async():
-    async with AsyncClient() as client:
-        ids = [i for i in range(1, 151)]
-
-        # data = [Pokemon(**(
-        #     await client.get(f'{BASE_URL}/{id}')
-        # ).json()) for id in ids]
-
-        data = await asyncio.gather(*[client.get(f'{BASE_URL}/{id}') for id in ids])
-        data = [Pokemon(**p.json()) for p in data]
-
-        print([p.name for p in data])
-
-
+def sum2(l):
+    with ProcessPoolExecutor() as pool:
+        return sum(pool.map(fibo, l))
 
 if __name__ == '__main__':
-    asyncio.run(main_async())
-
-"""
-API (APPLICATION PROGRAMMING INTERFACE)
-INTERFACE
-"""
+    l = [randint(1, 25) for _ in range(1, 10_000)]
+    print(timeit(lambda: sum1(l), number=1))
+    print(timeit(lambda: sum2(l), number=1))
